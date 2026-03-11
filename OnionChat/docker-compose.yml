@@ -1,0 +1,131 @@
+version: "3.9"
+
+# =============================================================================
+#  OnionChat — Docker Compose (Full Stack)
+#
+#  Services:
+#    entry-node    — Relay hop 1  (172.20.0.2:9001)
+#    middle-node   — Relay hop 2  (172.20.0.3:9002)
+#    exit-node     — Relay hop 3  (172.20.0.4:9003)
+#    chat-server   — Web UI + Engine (172.20.0.5:8090)
+#    client        — CLI client (אופציונלי)
+#
+#  הפעלה:
+#    docker compose up --build
+#    פתח: http://localhost:8090
+# =============================================================================
+
+networks:
+  onion-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+services:
+
+  # ── Entry Node ─────────────────────────────────────────────────────────────
+  entry-node:
+    build: .
+    container_name: onion-entry
+    command: python node_entry.py
+    networks:
+      onion-net:
+        ipv4_address: 172.20.0.2
+    environment:
+      - LISTEN_HOST=0.0.0.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import socket,sys; s=socket.socket(); s.settimeout(2); sys.exit(s.connect_ex(('127.0.0.1',9001)))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  # ── Middle Node ────────────────────────────────────────────────────────────
+  middle-node:
+    build: .
+    container_name: onion-middle
+    command: python node_middle.py
+    networks:
+      onion-net:
+        ipv4_address: 172.20.0.3
+    environment:
+      - LISTEN_HOST=0.0.0.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import socket,sys; s=socket.socket(); s.settimeout(2); sys.exit(s.connect_ex(('127.0.0.1',9002)))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  # ── Exit Node ──────────────────────────────────────────────────────────────
+  exit-node:
+    build: .
+    container_name: onion-exit
+    command: python node_exit.py
+    networks:
+      onion-net:
+        ipv4_address: 172.20.0.4
+    environment:
+      - LISTEN_HOST=0.0.0.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import socket,sys; s=socket.socket(); s.settimeout(2); sys.exit(s.connect_ex(('127.0.0.1',9003)))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 3s
+
+  # ── Chat Server (Web UI + Engine) ─────────────────────────────────────────
+  chat-server:
+    build: .
+    container_name: onion-chat
+    command: python chat_server.py
+    networks:
+      onion-net:
+        ipv4_address: 172.20.0.5
+    ports:
+      - "8090:8090"         # חשוף לדפדפן
+    environment:
+      - LISTEN_HOST=0.0.0.0
+      - ENTRY_HOST=entry-node    # Docker DNS → 172.20.0.2
+      - MIDDLE_HOST=middle-node  # Docker DNS → 172.20.0.3
+      - EXIT_HOST=exit-node      # Docker DNS → 172.20.0.4
+      - DOCKER_MODE=1
+    depends_on:
+      entry-node:
+        condition: service_healthy
+      middle-node:
+        condition: service_healthy
+      exit-node:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── CLI Client (אופציונלי) ─────────────────────────────────────────────────
+  client:
+    build: .
+    container_name: onion-client
+    command: python client.py Alice
+    networks:
+      onion-net:
+        ipv4_address: 172.20.0.10
+    environment:
+      - ENTRY_HOST=entry-node
+      - MIDDLE_HOST=middle-node
+      - EXIT_HOST=exit-node
+    depends_on:
+      entry-node:
+        condition: service_healthy
+      middle-node:
+        condition: service_healthy
+      exit-node:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+    profiles:
+      - cli       # הפעל רק עם: docker compose --profile cli up

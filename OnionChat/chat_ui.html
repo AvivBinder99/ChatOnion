@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>OnionChat</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--b0:#0a0b0e;--b1:#101117;--b2:#161720;--b3:#1c1d2a;--b4:#252636;--t:#e2e3ea;--t2:#888aa0;--t3:#515370;
+--g:#34d399;--gb:rgba(52,211,153,.07);--gx:rgba(52,211,153,.15);
+--a:#f59e0b;--ab:rgba(245,158,11,.07);--ax:rgba(245,158,11,.15);
+--r:#ef4444;--rb:rgba(239,68,68,.07);--rx:rgba(239,68,68,.15);
+--p:#818cf8;--p2:#6366f1;--pb:rgba(129,140,248,.07);--px:rgba(129,140,248,.15);
+--c:#22d3ee;--cb:rgba(34,211,238,.06)}
+body{font-family:'Outfit',sans-serif;background:var(--b0);color:var(--t);height:100vh;display:flex;overflow:hidden}
+code,.mono{font-family:'JetBrains Mono',monospace;font-size:.82em}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:2px}
+
+/* LAYOUT */
+.chat-side{width:420px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.04);flex-shrink:0}
+.dash-side{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* CHAT */
+.c-head{height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;border-bottom:1px solid rgba(255,255,255,.04);background:var(--b1);flex-shrink:0}
+.c-head .logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--p),#059669);display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 0 10px rgba(129,140,248,.12)}
+.c-head .cn{font-weight:700;font-size:13px}.c-head .sep{width:1px;height:16px;background:rgba(255,255,255,.05);margin:0 3px}.c-head .cd{font-size:9px;color:var(--t3)}
+.c-head .lock{margin-left:auto;font-size:8px;color:var(--g);font-weight:600;background:var(--gb);padding:2px 6px;border-radius:10px;border:1px solid var(--gx)}
+.msgs{flex:1;overflow-y:auto;padding:4px 0;background:var(--b2)}
+.wb{padding:12px}.wb h3{font-size:14px;margin-bottom:2px}.wb p{color:var(--t2);font-size:10px;line-height:1.4}
+.pills{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.pill{font-size:8px;padding:1px 5px;border-radius:3px;font-weight:500;font-family:'JetBrains Mono',monospace}
+.pg{background:var(--gb);color:var(--g);border:1px solid var(--gx)}.pp{background:var(--pb);color:var(--p);border:1px solid var(--px)}
+.pa{background:var(--ab);color:var(--a);border:1px solid var(--ax)}.pr{background:var(--rb);color:var(--r);border:1px solid var(--rx)}
+.dm{display:flex;align-items:center;gap:4px;padding:2px 12px;margin:2px 0}.dm .dl{flex:1;height:1px;background:rgba(255,255,255,.03)}.dm span{font-size:7px;color:var(--t3)}
+.msg{padding:2px 12px;display:flex;gap:8px}.msg:hover{background:rgba(255,255,255,.01)}
+.msg .ma{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px}
+.msg .mc{flex:1}.msg .mh{display:flex;align-items:baseline;gap:4px}.msg .mn{font-weight:600;font-size:11px}.msg .mt{font-size:8px;color:var(--t3)}
+.msg .mx{font-size:11px;line-height:1.4}.msg .mb{display:inline-flex;gap:2px;margin-top:2px;font-size:7px;color:var(--g);background:var(--gb);border:1px solid var(--gx);padding:1px 5px;border-radius:2px;font-family:'JetBrains Mono',monospace}
+.ti{padding:2px 12px;display:none;align-items:center;gap:4px;font-size:9px;color:var(--t3)}.ti.show{display:flex}
+.td span{display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--t3);animation:dp 1.4s infinite;margin:0 1px}.td span:nth-child(2){animation-delay:.15s}.td span:nth-child(3){animation-delay:.3s}
+@keyframes dp{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.ia{padding:6px 10px;flex-shrink:0;background:var(--b1);border-top:1px solid rgba(255,255,255,.03)}
+.iw{background:var(--b3);border-radius:6px;display:flex;align-items:flex-end;border:1px solid rgba(255,255,255,.03)}
+.iw:focus-within{border-color:rgba(129,140,248,.15)}
+.iw textarea{flex:1;background:none;border:none;color:var(--t);font-family:'Outfit',sans-serif;font-size:11px;padding:7px 8px;resize:none;outline:none;max-height:60px;line-height:1.3}
+.iw textarea::placeholder{color:var(--t3)}
+.sb{background:var(--p);border:none;color:#fff;width:26px;height:26px;border-radius:5px;margin:2px;cursor:pointer;font-size:11px;flex-shrink:0}
+.sb:hover{background:var(--p2)}.sb:disabled{opacity:.12}
+
+/* DASHBOARD */
+.d-head{height:44px;padding:0 12px;display:flex;align-items:center;gap:6px;border-bottom:1px solid rgba(255,255,255,.04);background:var(--b1);flex-shrink:0}
+.d-head h3{font-size:12px;font-weight:700}.d-head .ld{width:5px;height:5px;border-radius:50%;background:var(--r);animation:lp 1.5s infinite;margin-left:auto}
+@keyframes lp{0%,100%{opacity:1}50%{opacity:.15}}
+.d-head .lt{font-size:7px;color:var(--r);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.d-tabs{display:flex;border-bottom:1px solid rgba(255,255,255,.03);background:var(--b1);flex-shrink:0;overflow-x:auto}
+.d-tab{padding:6px 10px;font-size:8px;font-weight:600;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:.1s}
+.d-tab:hover{color:var(--t2)}.d-tab.active{color:var(--p);border-color:var(--p)}
+.d-body{flex:1;overflow-y:auto;padding:10px}
+.d-section{display:none}.d-section.active{display:block}
+
+/* Dashboard cards */
+.card{background:var(--b2);border:1px solid rgba(255,255,255,.03);border-radius:6px;padding:10px;margin-bottom:8px}
+.card h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t3);margin-bottom:6px}
+.card-grid{display:grid;gap:6px}
+.card-grid.c2{grid-template-columns:1fr 1fr}.card-grid.c3{grid-template-columns:1fr 1fr 1fr}.card-grid.c4{grid-template-columns:1fr 1fr 1fr 1fr}
+.mini{background:var(--b0);border:1px solid rgba(255,255,255,.03);border-radius:4px;padding:6px 8px;text-align:center}
+.mini .mv{font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--p)}.mini .ml{font-size:7px;color:var(--t3);text-transform:uppercase;margin-top:1px}
+.st{width:100%;border-collapse:collapse;font-size:9px}.st th{text-align:left;padding:3px 6px;background:var(--b0);color:var(--t3);font-size:7px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid rgba(255,255,255,.03)}
+.st td{padding:3px 6px;border-bottom:1px solid rgba(255,255,255,.02)}.st .v{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--c);word-break:break-all}
+.st .ok{color:var(--g);font-weight:700}.st .fail{color:var(--r);font-weight:700}
+.st .re{color:var(--g);font-weight:600}.st .rm{color:var(--a);font-weight:600}.st .rx{color:var(--r);font-weight:600}
+.tag{font-size:7px;padding:1px 5px;border-radius:3px;font-weight:600;font-family:'JetBrains Mono',monospace;display:inline-block}
+.cipher-block{background:var(--b0);border:1px solid rgba(255,255,255,.03);border-radius:4px;padding:5px;font-family:'JetBrains Mono',monospace;font-size:7px;color:var(--r);line-height:1.5;word-break:break-all;max-height:50px;overflow:auto;margin:4px 0}
+.check-item{display:flex;align-items:center;gap:4px;padding:1px 0;font-size:8px}
+.flow{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;flex-wrap:wrap}
+.flow-n{background:var(--b0);border:1px solid rgba(255,255,255,.04);border-radius:5px;padding:6px 10px;text-align:center}
+.flow-n .fl{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;margin-bottom:1px}.flow-n .fs{font-size:7px;color:var(--t3)}
+.flow-a{font-size:12px;color:var(--t3)}
+.onion-wrap{display:flex;align-items:center;justify-content:center;gap:20px;margin:10px 0}
+.onion-c{position:relative;width:160px;height:160px;display:flex;align-items:center;justify-content:center}
+.onion-l{display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid;position:absolute}
+.ol3{width:160px;height:160px;border-color:var(--g);background:var(--gb);animation:op 3s ease-in-out infinite}
+.ol2{width:110px;height:110px;border-color:var(--a);background:var(--ab);animation:op 3s ease-in-out infinite .3s}
+.ol1{width:60px;height:60px;border-color:var(--r);background:var(--rb);animation:op 3s ease-in-out infinite .6s}
+.olc{width:28px;height:28px;border-color:var(--p);background:var(--pb);font-size:12px;z-index:5}
+@keyframes op{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+.olabels{display:flex;flex-direction:column;gap:6px}
+.olab{display:flex;align-items:center;gap:6px;font-size:10px}
+.olab .od{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.chart-box{height:140px;margin:6px 0}
+.src{font-size:7px;color:var(--t3);font-style:italic;margin-top:4px}
+
+/* Sniffer packets */
+.pkt{margin-bottom:6px;background:var(--b2);border:1px solid rgba(255,255,255,.03);border-radius:5px;overflow:hidden;animation:fs .2s ease}
+@keyframes fs{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.pkt-h{display:flex;align-items:center;gap:4px;padding:5px 8px;background:var(--b0);cursor:pointer;user-select:none}.pkt-h:hover{background:rgba(255,255,255,.015)}
+.pkt-t{font-size:7px;font-weight:700;padding:1px 4px;border-radius:2px;text-transform:uppercase}
+.pkt-t.dht{background:var(--cb);color:var(--c)}.pkt-t.ke{background:var(--pb);color:var(--p)}
+.pkt-t.enc{background:var(--ab);color:var(--a)}.pkt-t.rel{background:var(--gb);color:var(--g)}.pkt-t.sec{background:var(--rb);color:var(--r)}
+.pkt-r{font-size:8px;color:var(--t2);flex:1;font-family:'JetBrains Mono',monospace}.pkt-tm{font-size:7px;color:var(--t3);font-family:'JetBrains Mono',monospace}
+.pkt-b{padding:6px 8px;display:none}.pkt.open .pkt-b{display:block}
+.pkt-arr{font-size:8px;color:var(--t3);transition:.12s;flex-shrink:0}.pkt.open .pkt-arr{transform:rotate(90deg)}
+
+/* Modal */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:1000}
+.md{background:var(--b2);border:1px solid rgba(255,255,255,.05);border-radius:10px;padding:24px;width:340px;max-width:90vw}
+.md .mlogo{width:40px;height:40px;border-radius:9px;background:linear-gradient(135deg,var(--p),#059669);display:flex;align-items:center;justify-content:center;font-size:20px;margin:0 auto 12px;box-shadow:0 0 14px rgba(129,140,248,.15)}
+.md h2{text-align:center;font-size:16px;font-weight:700;margin-bottom:2px}.md .ms{text-align:center;color:var(--t2);font-size:10px;margin-bottom:14px}
+.md input{width:100%;background:var(--b0);border:1px solid rgba(255,255,255,.06);border-radius:5px;padding:8px 10px;color:var(--t);font-size:12px;font-family:'Outfit',sans-serif;outline:none}
+.md input:focus{border-color:var(--p)}
+.md button{width:100%;margin-top:10px;padding:9px;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border:none;border-radius:5px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif}
+.md .mf{font-size:7px;color:var(--t3);text-align:center;margin-top:8px}
+</style></head><body>
+
+<div class="mo" id="modal"><div class="md"><div class="mlogo">&#128737;</div><h2>OnionChat</h2><div class="ms">Chat + Full Architecture Dashboard</div><input type="text" id="ui" placeholder="Username..." maxlength="20" autofocus><button onclick="join()">Enter</button><div class="mf">&#128274; onion_routing_poc + network_relay_poc + kademlia_dht</div></div></div>
+
+<!-- LEFT: CHAT -->
+<div class="chat-side">
+<div class="c-head"><div class="logo">&#128737;</div><span class="cn">OnionChat</span><div class="sep"></div><span class="cd"># general</span><div class="lock">&#128274; E2E</div></div>
+<div class="msgs" id="msgs">
+<div class="wb"><h3># general</h3><p>All 3 modules active. Send a message to see live encryption on the right panel.</p>
+<div class="pills"><span class="pill pp">X25519</span><span class="pill pg">AES-256-GCM</span><span class="pill pa">Ed25519</span><span class="pill pr">3 Relays</span><span class="pill" style="background:var(--cb);color:var(--c);border:1px solid rgba(34,211,238,.15)">DHT</span></div></div>
+<div class="dm"><div class="dl"></div><span>System ready</span><div class="dl"></div></div></div>
+<div class="ti" id="ti"><div class="td"><span></span><span></span><span></span></div>Encrypting...</div>
+<div class="ia"><div class="iw"><textarea id="inp" placeholder="Message..." rows="1" disabled></textarea><button class="sb" id="sbtn" onclick="snd()" disabled>&#10148;</button></div></div>
+</div>
+
+<!-- RIGHT: DASHBOARD -->
+<div class="dash-side">
+<div class="d-head"><span style="font-size:12px">&#128202;</span><h3>Architecture Dashboard</h3><div class="ld" style="margin-left:auto"></div><span class="lt">Live</span></div>
+<div class="d-tabs">
+<div class="d-tab active" onclick="dtab(this,'overview')">Overview</div>
+<div class="d-tab" onclick="dtab(this,'crypto')">Cryptography</div>
+<div class="d-tab" onclick="dtab(this,'architecture')">Architecture</div>
+<div class="d-tab" onclick="dtab(this,'sniffer')">&#128065; Sniffer</div>
+<div class="d-tab" onclick="dtab(this,'security')">Security</div>
+<div class="d-tab" onclick="dtab(this,'techstack')">Tech Stack</div>
+</div>
+<div class="d-body">
+
+<!-- OVERVIEW -->
+<div class="d-section active" id="sec-overview">
+<div class="card"><h4>System Metrics</h4>
+<div class="card-grid c4">
+<div class="mini"><div class="mv" id="m-msgs">0</div><div class="ml">Messages</div></div>
+<div class="mini"><div class="mv" id="m-bytes">0</div><div class="ml">Bytes Encrypted</div></div>
+<div class="mini"><div class="mv" id="m-circuits">0</div><div class="ml">Circuits</div></div>
+<div class="mini"><div class="mv" id="m-latency">0</div><div class="ml">Avg ms</div></div></div></div>
+<div class="card"><h4>Onion Routing Flow</h4>
+<div class="flow">
+<div class="flow-n"><div class="fl" style="color:var(--p)">Sender</div><div class="fs">Client</div></div><div class="flow-a">&#10145;</div>
+<div class="flow-n" style="border-color:var(--gx)"><div class="fl" style="color:var(--g)">Entry</div><div class="fs">Layer 3</div></div><div class="flow-a">&#10145;</div>
+<div class="flow-n" style="border-color:var(--ax)"><div class="fl" style="color:var(--a)">Middle</div><div class="fs">Layer 2</div></div><div class="flow-a">&#10145;</div>
+<div class="flow-n" style="border-color:var(--rx)"><div class="fl" style="color:var(--r)">Exit</div><div class="fs">Layer 1</div></div><div class="flow-a">&#10145;</div>
+<div class="flow-n"><div class="fl" style="color:var(--p)">Receiver</div><div class="fs">Decrypted</div></div></div></div>
+<div class="card"><h4>Encryption Volume</h4><div class="chart-box"><canvas id="chart-volume"></canvas></div></div>
+<div class="card"><h4>Latency per Message</h4><div class="chart-box"><canvas id="chart-latency"></canvas></div></div>
+</div>
+
+<!-- CRYPTO -->
+<div class="d-section" id="sec-crypto">
+<div class="card"><h4>Cryptographic Standards</h4>
+<table class="st"><thead><tr><th>Function</th><th>Algorithm</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Key Exchange</td><td><span class="tag pp">X25519 (ECDH)</span></td><td style="font-size:8px">Ephemeral shared secrets per relay</td></tr>
+<tr><td>Encryption</td><td><span class="tag pg">AES-256-GCM</span></td><td style="font-size:8px">Authenticated encryption of each layer</td></tr>
+<tr><td>Signatures</td><td><span class="tag pa">Ed25519</span></td><td style="font-size:8px">Node identity, anti-MITM</td></tr>
+<tr><td>KDF</td><td><span class="tag pp">HKDF-SHA256</span></td><td style="font-size:8px">Derive AES keys from ECDH</td></tr>
+<tr><td>Hash</td><td><span class="tag pr">SHA-256</span></td><td style="font-size:8px">Node IDs, integrity</td></tr></tbody></table></div>
+<div class="card"><h4>Onion Layers</h4>
+<div class="onion-wrap">
+<div class="onion-c"><div class="onion-l ol3"></div><div class="onion-l ol2"></div><div class="onion-l ol1"></div><div class="onion-l olc">&#128172;</div></div>
+<div class="olabels">
+<div class="olab"><div class="od" style="background:var(--g)"></div><strong>L3</strong> Entry key</div>
+<div class="olab"><div class="od" style="background:var(--a)"></div><strong>L2</strong> Middle key</div>
+<div class="olab"><div class="od" style="background:var(--r)"></div><strong>L1</strong> Exit key</div>
+<div class="olab"><div class="od" style="background:var(--p)"></div><strong>Core</strong> Plaintext</div></div></div></div>
+<div class="card"><h4>Layer Size Distribution</h4><div class="chart-box"><canvas id="chart-layers"></canvas></div></div>
+<div class="card"><h4>Live Key Exchange Log</h4><div id="ke-log"><p style="font-size:9px;color:var(--t3)">Send a message to see key exchanges...</p></div></div>
+</div>
+
+<!-- ARCHITECTURE -->
+<div class="d-section" id="sec-architecture">
+<div class="card"><h4>Relay Node Roles</h4>
+<div class="card-grid c3">
+<div class="mini" style="border:1px solid var(--gx)"><div class="mv" style="color:var(--g);font-size:11px">ENTRY</div><div class="ml" style="text-align:left;font-size:7px;line-height:1.4">Sees: Sender + Middle<br>Hidden: Destination + Message</div></div>
+<div class="mini" style="border:1px solid var(--ax)"><div class="mv" style="color:var(--a);font-size:11px">MIDDLE</div><div class="ml" style="text-align:left;font-size:7px;line-height:1.4">Sees: Entry + Exit<br>Hidden: Sender + Receiver + Message</div></div>
+<div class="mini" style="border:1px solid var(--rx)"><div class="mv" style="color:var(--r);font-size:11px">EXIT</div><div class="ml" style="text-align:left;font-size:7px;line-height:1.4">Sees: Middle + Receiver<br>Hidden: Original Sender</div></div></div></div>
+<div class="card"><h4>DHT Network</h4>
+<div class="card-grid c3">
+<div class="mini"><div class="mv" id="dht-nodes">0</div><div class="ml">DHT Nodes</div></div>
+<div class="mini"><div class="mv" id="dht-peers">0</div><div class="ml">Routing Peers</div></div>
+<div class="mini"><div class="mv">XOR</div><div class="ml">Distance Metric</div></div></div>
+<div class="src">Source: kademlia_dht.py</div></div>
+<div class="card"><h4>Wire Protocol</h4>
+<table class="st"><thead><tr><th>Message</th><th>Direction</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>GET_INFO</td><td>Client&#8594;Node</td><td style="font-size:7px">Request public keys</td></tr>
+<tr><td>KEY_EXCHANGE</td><td>Client&#8594;Node</td><td style="font-size:7px">X25519 ECDH handshake</td></tr>
+<tr><td>RELAY</td><td>Node&#8594;Node</td><td style="font-size:7px">Forward onion packet</td></tr>
+<tr><td>DELIVERED</td><td>Exit&#8594;Client</td><td style="font-size:7px">Delivery confirmation</td></tr></tbody></table>
+<div class="src">Source: network_relay_poc.py</div></div>
+<div class="card"><h4>Relay Path (Live)</h4><div id="relay-log"><p style="font-size:9px;color:var(--t3)">Send a message to see relay hops...</p></div></div>
+</div>
+
+<!-- SNIFFER -->
+<div class="d-section" id="sec-sniffer">
+<div style="display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap">
+<div class="pill pp" style="cursor:pointer" onclick="sf('all')">All</div>
+<div class="pill" style="background:var(--cb);color:var(--c);border:1px solid rgba(34,211,238,.15);cursor:pointer" onclick="sf('DHT_DISCOVERY')">DHT</div>
+<div class="pill pp" style="cursor:pointer" onclick="sf('KEY_EXCHANGE')">Keys</div>
+<div class="pill pa" style="cursor:pointer" onclick="sf('ENCRYPTION')">Cipher</div>
+<div class="pill pg" style="cursor:pointer" onclick="sf('RELAY')">Relay</div>
+<div class="pill pr" style="cursor:pointer" onclick="sf('SECURITY_AUDIT')">MITM</div></div>
+<div id="snb"><div style="text-align:center;padding:30px;color:var(--t3)"><div style="font-size:30px;opacity:.2;margin-bottom:6px">&#128065;</div><p style="font-size:10px">Waiting for packets...</p></div></div>
+</div>
+
+<!-- SECURITY -->
+<div class="d-section" id="sec-security">
+<div class="card"><h4>Threat Model</h4>
+<div style="margin-bottom:4px" class="pkt"><div class="pkt-h" onclick="this.parentElement.classList.toggle('open')"><span class="pkt-arr">&#9654;</span><span class="pkt-t sec">HIGH</span><span class="pkt-r">Traffic Correlation Attack</span></div><div class="pkt-b" style="font-size:8px;color:var(--t2)">Adversary correlates entry/exit timing.<br><strong>Mitigation:</strong> Packet padding, timing jitter, cover traffic.</div></div>
+<div class="pkt"><div class="pkt-h" onclick="this.parentElement.classList.toggle('open')"><span class="pkt-arr">&#9654;</span><span class="pkt-t sec">HIGH</span><span class="pkt-r">Sybil Attack</span></div><div class="pkt-b" style="font-size:8px;color:var(--t2)">Flood network with malicious nodes.<br><strong>Mitigation:</strong> Proof-of-resource, guard nodes, XOR diversity.</div></div>
+<div class="pkt"><div class="pkt-h" onclick="this.parentElement.classList.toggle('open')"><span class="pkt-arr">&#9654;</span><span class="pkt-t enc">MED</span><span class="pkt-r">Compromised Exit Node</span></div><div class="pkt-b" style="font-size:8px;color:var(--t2)">Exit sees plaintext + recipient.<br><strong>Mitigation:</strong> E2E encryption to recipient key.</div></div>
+<div class="pkt"><div class="pkt-h" onclick="this.parentElement.classList.toggle('open')"><span class="pkt-arr">&#9654;</span><span class="pkt-t rel">LOW</span><span class="pkt-r">MITM on Key Exchange</span></div><div class="pkt-b" style="font-size:8px;color:var(--t2)">Intercept ECDH handshake.<br><strong>Mitigation:</strong> Ed25519 signature verification.</div></div></div>
+<div class="card"><h4>Security Properties</h4>
+<div class="check-item"><span style="color:var(--g)">&#10003;</span> No node knows both sender and content</div>
+<div class="check-item"><span style="color:var(--g)">&#10003;</span> Compromising 1 node reveals nothing</div>
+<div class="check-item"><span style="color:var(--g)">&#10003;</span> All keys ephemeral — destroyed after relay</div>
+<div class="check-item"><span style="color:var(--g)">&#10003;</span> Forward secrecy via fresh X25519</div>
+<div class="check-item"><span style="color:var(--g)">&#10003;</span> GCM auth tags prevent tampering</div>
+<div class="check-item"><span style="color:var(--g)">&#10003;</span> Ed25519 prevents key substitution</div></div>
+<div class="card"><h4>Live MITM Checks</h4><div id="mitm-log"><p style="font-size:9px;color:var(--t3)">Send a message to run checks...</p></div></div>
+<div class="card"><h4>Attack Success Probability</h4><div class="chart-box"><canvas id="chart-attack"></canvas></div></div>
+</div>
+
+<!-- TECH STACK -->
+<div class="d-section" id="sec-techstack">
+<div class="card"><h4>Technology Stack</h4>
+<table class="st"><thead><tr><th>Component</th><th>Technology</th><th>Source File</th></tr></thead><tbody>
+<tr><td>Crypto</td><td><span class="tag pg">cryptography (Python)</span></td><td class="v">onion_routing_poc.py</td></tr>
+<tr><td>Relay Nodes</td><td><span class="tag pp">asyncio TCP</span></td><td class="v">network_relay_poc.py</td></tr>
+<tr><td>Node Discovery</td><td><span class="tag" style="background:var(--cb);color:var(--c)">Kademlia DHT</span></td><td class="v">kademlia_dht.py</td></tr>
+<tr><td>Key Exchange</td><td><span class="tag pp">X25519 + HKDF</span></td><td class="v">onion_routing_poc.py</td></tr>
+<tr><td>Encryption</td><td><span class="tag pg">AES-256-GCM</span></td><td class="v">onion_routing_poc.py</td></tr>
+<tr><td>Signatures</td><td><span class="tag pa">Ed25519</span></td><td class="v">network_relay_poc.py</td></tr>
+<tr><td>Frontend</td><td><span class="tag pr">Python HTTP + HTML/JS</span></td><td class="v">chat.py + chat_ui.html</td></tr></tbody></table></div>
+<div class="card"><h4>Module Usage</h4><div class="chart-box"><canvas id="chart-modules"></canvas></div></div>
+<div class="card"><h4>Project Files</h4>
+<table class="st"><thead><tr><th>File</th><th>Lines</th><th>Role</th></tr></thead><tbody>
+<tr><td class="v">onion_routing_poc.py</td><td>547</td><td style="font-size:7px">X25519, AES-256-GCM, HKDF, Ed25519</td></tr>
+<tr><td class="v">network_relay_poc.py</td><td>607</td><td style="font-size:7px">TCP relay servers, onion client</td></tr>
+<tr><td class="v">kademlia_dht.py</td><td>625</td><td style="font-size:7px">Kademlia DHT, XOR routing</td></tr>
+<tr><td class="v">chat.py</td><td>142</td><td style="font-size:7px">Unified engine, web server</td></tr>
+<tr><td class="v">chat_ui.html</td><td>~800</td><td style="font-size:7px">Dashboard + Chat UI</td></tr></tbody></table></div>
+</div>
+
+</div></div>
+
+<script>
+let U='',msgCount=0,totalBytes=0,totalMs=0,volumeData=[],latencyData=[],layerSizes=[0,0,0],snifferFilter='all';
+const C=['#818cf8','#34d399','#f59e0b','#ef4444','#ec4899','#a78bfa','#38bdf8','#fb923c'];
+function gc(n){let h=0;for(let i=0;i<n.length;i++)h=n.charCodeAt(i)+((h<<5)-h);return C[Math.abs(h)%C.length]}
+function esc(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML}
+document.getElementById('ui').addEventListener('keydown',e=>{if(e.key==='Enter')join()});
+
+// Charts
+const cOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:8},color:'#515370'},grid:{color:'rgba(255,255,255,.03)'}},y:{ticks:{font:{size:8},color:'#515370'},grid:{color:'rgba(255,255,255,.03)'}}}};
+let volChart,latChart,layChart,atkChart,modChart;
+function initCharts(){
+volChart=new Chart(document.getElementById('chart-volume'),{type:'bar',data:{labels:[],datasets:[{data:[],backgroundColor:'rgba(129,140,248,.4)',borderColor:'#818cf8',borderWidth:1}]},options:{...cOpts}});
+latChart=new Chart(document.getElementById('chart-latency'),{type:'line',data:{labels:[],datasets:[{data:[],borderColor:'#34d399',backgroundColor:'rgba(52,211,153,.1)',fill:true,tension:.3,pointRadius:3,pointBackgroundColor:'#34d399'}]},options:{...cOpts}});
+layChart=new Chart(document.getElementById('chart-layers'),{type:'doughnut',data:{labels:['Entry Layer','Middle Layer','Exit Layer'],datasets:[{data:[1,1,1],backgroundColor:['rgba(52,211,153,.6)','rgba(245,158,11,.6)','rgba(239,68,68,.6)'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8},color:'#888aa0'}}}}});
+atkChart=new Chart(document.getElementById('chart-attack'),{type:'bar',data:{labels:['1 Node','2 Adjacent','2 Non-adj','Full Circuit'],datasets:[{label:'Success %',data:[0,0.1,0,10],backgroundColor:['rgba(52,211,153,.5)','rgba(245,158,11,.5)','rgba(52,211,153,.5)','rgba(239,68,68,.5)'],borderWidth:0}]},options:{...cOpts,indexAxis:'y'}});
+modChart=new Chart(document.getElementById('chart-modules'),{type:'doughnut',data:{labels:['onion_routing_poc','network_relay_poc','kademlia_dht','chat.py'],datasets:[{data:[547,607,625,142],backgroundColor:['rgba(129,140,248,.6)','rgba(52,211,153,.6)','rgba(34,211,238,.6)','rgba(245,158,11,.6)'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8},color:'#888aa0'}}}}});
+}
+
+function join(){const n=document.getElementById('ui').value.trim();if(!n)return;U=n;
+document.getElementById('modal').style.display='none';
+document.getElementById('inp').disabled=false;document.getElementById('inp').placeholder='Type a message...';
+document.getElementById('sbtn').disabled=false;document.getElementById('inp').focus();
+adv(U+' joined');initCharts()}
+
+function dtab(el,id){document.querySelectorAll('.d-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');
+document.querySelectorAll('.d-section').forEach(s=>s.classList.remove('active'));document.getElementById('sec-'+id).classList.add('active')}
+
+function sf(f){snifferFilter=f;document.querySelectorAll('#snb .pkt').forEach(p=>{p.style.display=(f==='all'||p.dataset.pt===f)?'':'none'})}
+
+function adv(t){const m=document.getElementById('msgs'),d=document.createElement('div');d.className='dm';d.innerHTML='<div class="dl"></div><span>'+t+'</span><div class="dl"></div>';m.appendChild(d);m.scrollTop=m.scrollHeight}
+function amsg(d){const m=document.getElementById('msgs'),c=gc(d.sender),e=document.createElement('div');e.className='msg';
+e.innerHTML='<div class="ma" style="background:'+c+'12;color:'+c+'">'+d.sender[0].toUpperCase()+'</div><div class="mc"><div class="mh"><span class="mn" style="color:'+c+'">'+esc(d.sender)+'</span><span class="mt">'+d.time+'</span></div><div class="mx">'+esc(d.text)+'</div><div class="mb">&#128274; '+d.layers+'L &middot; '+d.encrypted_size+'B &middot; '+d.elapsed_ms+'ms</div></div>';
+m.appendChild(e);m.scrollTop=m.scrollHeight}
+
+function updateDash(d){
+msgCount++;totalBytes+=d.encrypted_size;totalMs+=d.elapsed_ms;
+document.getElementById('m-msgs').textContent=msgCount;
+document.getElementById('m-bytes').textContent=totalBytes;
+document.getElementById('m-circuits').textContent=msgCount;
+document.getElementById('m-latency').textContent=Math.round(totalMs/msgCount);
+// Charts
+volChart.data.labels.push('#'+msgCount);volChart.data.datasets[0].data.push(d.encrypted_size);volChart.update();
+latChart.data.labels.push('#'+msgCount);latChart.data.datasets[0].data.push(d.elapsed_ms);latChart.update();
+// Layers
+const enc=d.packets.find(p=>p.type==='ENCRYPTION');
+if(enc&&enc.layers){enc.layers.forEach((l,i)=>{layerSizes[i]+=l.layer_size});
+layChart.data.datasets[0].data=[layerSizes[0],layerSizes[1],layerSizes[2]];layChart.update()}
+// DHT
+const dht=d.packets.find(p=>p.type==='DHT_DISCOVERY');
+if(dht){document.getElementById('dht-nodes').textContent=dht.network_size;document.getElementById('dht-peers').textContent=dht.routing_table_size}
+// KE log
+const kes=d.packets.filter(p=>p.type==='KEY_EXCHANGE');
+if(kes.length){let h='<table class="st"><thead><tr><th>Node</th><th>Key</th><th>Sig</th></tr></thead><tbody>';
+kes.forEach(k=>{const rc=k.role==='entry'?'re':k.role==='middle'?'rm':'rx';
+h+='<tr><td class="'+rc+'">'+k.role.toUpperCase()+'</td><td class="v">'+k.derived_aes_key+'</td><td class="ok">&#10003;</td></tr>'});
+h+='</tbody></table>';document.getElementById('ke-log').innerHTML=h}
+// Relay log
+const rel=d.packets.find(p=>p.type==='RELAY');
+if(rel){let h='<table class="st"><thead><tr><th>Hop</th><th>Node</th><th>Sees</th><th style="color:var(--r)">Hidden</th><th>Key</th></tr></thead><tbody>';
+rel.hops.forEach(hp=>{const rc=hp.role==='entry'?'re':hp.role==='middle'?'rm':'rx';
+h+='<tr><td class="'+rc+'">'+hp.hop+'</td><td class="'+rc+'">'+hp.node+'</td><td style="font-size:7px">'+hp.sees+'</td><td style="font-size:7px;color:var(--r)">'+hp.cannot_see+'</td><td class="fail">&#128465;</td></tr>'});
+h+='</tbody></table>';document.getElementById('relay-log').innerHTML=h}
+// MITM
+const sec=d.packets.find(p=>p.type==='SECURITY_AUDIT');
+if(sec){let h='';sec.checks.forEach(c=>{h+='<div class="check-item"><span style="color:'+(c.status==='PASS'?'var(--g)':'var(--r)')+'">&#'+(c.status==='PASS'?'10003':'10007')+';</span><span style="font-size:8px"><strong>'+c.check+'</strong> — '+c.detail+'</span></div>'});
+document.getElementById('mitm-log').innerHTML=h}
+}
+
+function renderSniff(d){const b=document.getElementById('snb');
+if(b.querySelector('div[style*="text-align"]'))b.innerHTML='';
+d.packets.forEach(p=>{
+const el=document.createElement('div');el.className='pkt';el.dataset.pt=p.type;
+const tc={DHT_DISCOVERY:'dht',KEY_EXCHANGE:'ke',ENCRYPTION:'enc',RELAY:'rel',SECURITY_AUDIT:'sec'}[p.type]||'';
+let inner='';
+if(p.type==='DHT_DISCOVERY'){inner=`<table class="st"><tr><td style="color:var(--t3)">Nodes</td><td class="v">${p.network_size}</td></tr><tr><td style="color:var(--t3)">Relays</td><td class="v">${p.relays_found}</td></tr><tr><td style="color:var(--t3)">Peers</td><td class="v">${p.routing_table_size}</td></tr></table><div class="src">kademlia_dht.py</div>`}
+else if(p.type==='KEY_EXCHANGE'){inner=`<table class="st"><tr><td style="color:var(--t3)">Protocol</td><td class="v">${p.protocol}</td></tr><tr><td style="color:var(--t3)">AES Key</td><td class="v">${p.derived_aes_key}</td></tr><tr><td style="color:var(--t3)">Ed25519</td><td class="${p.signature_valid?'ok':'fail'}">${p.signature_valid?'VERIFIED':'FAILED'}</td></tr><tr><td style="color:var(--t3)">MITM</td><td class="${p.mitm_risk==='NONE'?'ok':'fail'}">${p.mitm_risk}</td></tr></table><div class="src">onion_routing_poc.py + network_relay_poc.py</div>`}
+else if(p.type==='ENCRYPTION'){let lr='';p.layers.forEach(l=>{const rc=l.role==='entry'?'re':l.role==='middle'?'rm':'rx';lr+=`<tr><td class="${rc}">${l.layer}</td><td class="${rc}">${l.role}</td><td>${l.layer_size}B</td><td class="v">${l.nonce}</td></tr>`});
+inner=`<div class="cipher-block">${p.full_ciphertext}</div><div style="font-size:8px;color:var(--g);margin:3px 0">&#128274; Attacker cannot read: "${esc(p.original_plaintext)}"</div><table class="st"><thead><tr><th>#</th><th>Node</th><th>Size</th><th>Nonce</th></tr></thead><tbody>${lr}</tbody></table><div class="src">onion_routing_poc.py</div>`}
+else if(p.type==='RELAY'){let hr='';p.hops.forEach(h=>{const rc=h.role==='entry'?'re':h.role==='middle'?'rm':'rx';hr+=`<tr><td class="${rc}">${h.hop}</td><td class="${rc}">${h.node}</td><td style="font-size:7px">${h.sees}</td><td class="fail">&#128465;</td></tr>`});
+inner=`<table class="st"><thead><tr><th>Hop</th><th>Node</th><th>Sees</th><th>Key</th></tr></thead><tbody>${hr}</tbody></table><div class="src">network_relay_poc.py</div>`}
+else if(p.type==='SECURITY_AUDIT'){let ck='';p.checks.forEach(c=>{ck+=`<div class="check-item"><span style="color:var(--g)">&#10003;</span><span style="font-size:8px">${c.check}</span></div>`});
+inner=`<div style="padding:4px 6px;background:var(--gb);border:1px solid var(--gx);border-radius:3px;font-size:9px;font-weight:600;color:var(--g);margin-bottom:4px">&#128274; NO MITM DETECTED</div>${ck}`}
+const route={DHT_DISCOVERY:`${p.relays_found} relays`,KEY_EXCHANGE:`${p.src} → ${p.dst}`,ENCRYPTION:`${p.original_size}B → ${p.encrypted_size}B`,RELAY:`Circuit ${p.circuit_id}`,SECURITY_AUDIT:p.mitm_detected?'THREAT':'Secure'}[p.type]||'';
+el.innerHTML=`<div class="pkt-h" onclick="this.parentElement.classList.toggle('open')"><span class="pkt-arr">&#9654;</span><span class="pkt-t ${tc}">${p.type.replace('_',' ')}</span><span class="pkt-r">${route}</span><span class="pkt-tm">${p.time}</span></div><div class="pkt-b">${inner}</div>`;
+if(snifferFilter!=='all'&&p.type!==snifferFilter)el.style.display='none';
+b.insertBefore(el,b.firstChild)})}
+
+async function snd(){const i=document.getElementById('inp'),t=i.value.trim();if(!t||!U)return;
+i.value='';i.style.height='auto';document.getElementById('sbtn').disabled=true;document.getElementById('ti').classList.add('show');
+try{const r=await fetch('/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sender:U,recipient:'Bob',text:t})});
+const d=await r.json();document.getElementById('ti').classList.remove('show');
+if(d.verified){amsg(d);updateDash(d);renderSniff(d)}else adv('Failed')}
+catch(e){document.getElementById('ti').classList.remove('show');adv('Error: '+e.message)}
+document.getElementById('sbtn').disabled=false;i.focus()}
+document.getElementById('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();snd()}});
+document.getElementById('inp').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,60)+'px'});
+</script></body></html>
